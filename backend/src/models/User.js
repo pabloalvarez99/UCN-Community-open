@@ -121,7 +121,10 @@ const userSchema = new mongoose.Schema({
   año_ingreso: {
     type: Number,
     min: [2018, 'Año de ingreso no puede ser anterior a 2018'],
-    max: [2025, 'Año de ingreso no puede ser posterior a 2025'],
+    validate: {
+      validator: (año) => año <= new Date().getFullYear(),
+      message: 'Año de ingreso no puede ser posterior al año actual'
+    },
     default: function() {
       return new Date().getFullYear();
     }

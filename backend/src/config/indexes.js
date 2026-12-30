@@ -26,7 +26,7 @@ const createIndexes = async () => {
     );
 
     await User.collection.createIndex(
-      { verificado: 1, isActive: 1, role: 1 },
+      { verificado: 1, activo: 1, role: 1 },
       { 
         background: true,
         name: 'user_status'

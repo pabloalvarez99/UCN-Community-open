@@ -2,7 +2,6 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
-const { validateRutFormat } = require('../utils/validateRUT');
 
 /**
  * Generar tokens JWT
@@ -95,10 +94,10 @@ const register = async (req, res) => {
     }
 
     // Validar año de ingreso
-    if (año_ingreso && (año_ingreso < 2018 || año_ingreso > 2025)) {
+    if (año_ingreso && (año_ingreso < 2018 || año_ingreso > new Date().getFullYear())) {
       return res.status(400).json({
         success: false,
-        message: 'Año de ingreso debe estar entre 2018 y 2025',
+        message: `Año de ingreso debe estar entre 2018 y ${new Date().getFullYear()}`,
         errors: [{ field: 'año_ingreso', message: 'Año de ingreso fuera del rango válido' }]
       });
     }

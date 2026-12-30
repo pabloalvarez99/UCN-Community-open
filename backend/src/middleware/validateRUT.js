@@ -128,7 +128,8 @@ const validateRUT = (req, res, next) => {
   }
 
   // Agregar RUT limpio y formateado al request para uso posterior
-  req.body.rutLimpio = validation.cleanRut;
+  // El modelo guarda el RUT con su dígito verificador, sin puntos ni guión
+  req.body.rutLimpio = validation.cleanRut + validation.dv;
   req.body.rutFormateado = validation.formattedRut;
   req.body.digitoVerificador = validation.dv;
 
