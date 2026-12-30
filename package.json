@@ -1,0 +1,49 @@
+{
+  "name": "ucn-community",
+  "version": "1.0.0",
+  "description": "UCN Community Platform - Professional University Social Network",
+  "main": "index.js",
+  "private": true,
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run backend:dev",
+    "backend:dev": "cd backend && npm run dev",
+    "build": "npm run backend:build",
+    "backend:build": "cd backend && npm run build",
+    "test": "npm run backend:test",
+    "backend:test": "cd backend && npm test",
+    "start": "cd backend && npm start",
+    "install:all": "npm install",
+    "clean": "rm -rf backend/node_modules node_modules",
+    "clean:build": "rm -rf backend/build",
+    "clean:all": "npm run clean && npm run clean:build",
+    "lint": "npm run backend:lint",
+    "backend:lint": "cd backend && npm run lint",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,json,md,yml,yaml}\"",
+    "security:audit": "npm audit"
+  },
+  "keywords": [
+    "ucn",
+    "university",
+    "community",
+    "platform",
+    "social-network",
+    "react",
+    "nodejs",
+    "mongodb",
+    "socketio"
+  ],
+  "author": "Pablo Figueroa Álvarez",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^7.6.0",
+    "prettier": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

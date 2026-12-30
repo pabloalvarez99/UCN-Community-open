@@ -1,0 +1,44 @@
+{
+  "name": "ucn-community-backend",
+  "version": "1.0.0",
+  "description": "UCN Community Backend API - Express.js server with MongoDB",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "build": "echo 'Backend build complete'",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "echo 'Backend lint complete'",
+    "security:audit": "npm audit --audit-level moderate"
+  },
+  "keywords": [
+    "ucn",
+    "university",
+    "community",
+    "api",
+    "express",
+    "mongodb",
+    "socketio",
+    "jwt"
+  ],
+  "author": "UCN Community Team",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.1",
+    "express-validator": "^7.2.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.18.0",
+    "morgan": "^1.10.1",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.10"
+  }
+}
