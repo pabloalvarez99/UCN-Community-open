@@ -112,8 +112,8 @@ const registerValidators = [
 
   body('año_ingreso')
     .optional()
-    .isInt({ min: 2018, max: 2025 })
-    .withMessage('El año de ingreso debe estar entre 2018 y 2025'),
+    .isInt({ min: 2018 })
+    .withMessage('El año de ingreso debe ser 2018 o posterior'),
 
 
   body('telefono')

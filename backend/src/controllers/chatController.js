@@ -223,7 +223,7 @@ const createChat = asyncHandler(async (req, res) => {
     const participantIds = participantsList.map(p => p.usuario);
     const validUsers = await User.find({
       _id: { $in: participantIds },
-      isActive: true
+      activo: true
     }).select('_id');
 
     if (validUsers.length !== participantIds.length) {

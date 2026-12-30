@@ -1,6 +1,24 @@
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const { asyncHandler, createResponse, sanitizeUser } = require('../utils/helpers');
 const { validationResult } = require('express-validator');
+
+const SORTABLE_FIELDS = ['name', 'carrera', 'año_ingreso', 'fecha_registro'];
+
+// Lo que otra persona puede ver. Se enumera lo permitido para que un campo nuevo
+// del modelo (como el RUT) no se publique por olvido.
+const publicProfile = (user) => {
+  const privacidad = user.configuracion?.privacidad;
+  const { _id, name, foto_perfil } = user;
+  if (privacidad?.perfil_publico === false) return { _id, name, foto_perfil };
+
+  const { carrera, facultad, campus, role, año_ingreso, biografia, verificado } = user;
+  return {
+    _id, name, foto_perfil, carrera, facultad, campus, role, año_ingreso, biografia, verificado,
+    ...(privacidad?.mostrar_email && { email: user.email }),
+    ...(privacidad?.mostrar_telefono && { telefono: user.telefono })
+  };
+};
 
 // @desc    Buscar usuarios
 // @route   GET /api/users
@@ -19,13 +37,12 @@ const searchUsers = asyncHandler(async (req, res) => {
   } = req.query;
 
   // Construir filtros de búsqueda
-  const filters = { isActive: true };
+  const filters = { activo: true };
 
   // Búsqueda por texto
   if (search) {
     filters.$or = [
       { name: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
       { carrera: { $regex: search, $options: 'i' } },
       { biografia: { $regex: search, $options: 'i' } }
     ];
@@ -45,13 +62,12 @@ const searchUsers = asyncHandler(async (req, res) => {
   // Configurar ordenamiento
   const sortOrder = order === 'desc' ? -1 : 1;
   const sortOptions = {};
-  sortOptions[sortBy] = sortOrder;
+  sortOptions[SORTABLE_FIELDS.includes(sortBy) ? sortBy : 'name'] = sortOrder;
 
   try {
     // Ejecutar búsqueda con conteo total
     const [users, totalUsers] = await Promise.all([
       User.find(filters)
-        .select('-password -verification_token -reset_password_token -login_attempts')
         .sort(sortOptions)
         .skip(skip)
         .limit(limitNum)
@@ -60,27 +76,7 @@ const searchUsers = asyncHandler(async (req, res) => {
     ]);
 
     // Aplicar configuraciones de privacidad
-    const sanitizedUsers = users.map(user => {
-      const sanitized = { ...user };
-      
-      // Respetar configuraciones de privacidad
-      if (!sanitized.privacy_settings?.show_email) {
-        delete sanitized.email;
-      }
-      if (!sanitized.privacy_settings?.show_career) {
-        delete sanitized.carrera;
-      }
-      if (!sanitized.privacy_settings?.show_campus) {
-        delete sanitized.campus;
-      }
-      
-      // Ocultar información sensible
-      delete sanitized.privacy_settings;
-      delete sanitized.account_locked;
-      delete sanitized.lock_until;
-      
-      return sanitized;
-    });
+    const sanitizedUsers = users.map(publicProfile);
 
     const totalPages = Math.ceil(totalUsers / limitNum);
     const hasNextPage = pageNum < totalPages;
@@ -248,7 +244,8 @@ const changePassword = asyncHandler(async (req, res) => {
     }
 
     // Actualizar contraseña
-    user.password = newPassword;
+    const saltRounds = parseInt(process.env.BCRYPT_SALT_ROUNDS) || 12;
+    user.password = await bcrypt.hash(newPassword, saltRounds);
     await user.save();
 
     // Actualizar fecha de último login
@@ -271,36 +268,20 @@ const getUserById = asyncHandler(async (req, res) => {
     const { id } = req.params;
 
     const user = await User.findById(id)
-      .select('-password -verification_token -reset_password_token -login_attempts -account_locked -lock_until')
       .lean();
 
-    if (!user || !user.isActive) {
+    if (!user || !user.activo) {
       return res.status(404).json(createResponse(false, 'Usuario no encontrado'));
     }
 
     // Aplicar configuraciones de privacidad
-    const sanitizedUser = { ...user };
-    
-    if (!user.privacy_settings?.show_email) {
-      delete sanitizedUser.email;
-    }
-    if (!user.privacy_settings?.show_career) {
-      delete sanitizedUser.carrera;
-    }
-    if (!user.privacy_settings?.show_campus) {
-      delete sanitizedUser.campus;
-    }
-    
-    delete sanitizedUser.privacy_settings;
-
     // Agregar estadísticas básicas
     const userWithStats = {
-      ...sanitizedUser,
+      ...publicProfile(user),
       stats: {
         joinedDate: user.fecha_registro,
         // Estas estadísticas se pueden implementar más adelante
-        totalPosts: 0,
-        canMessage: user.privacy_settings?.allow_messages !== false
+        totalPosts: 0
       }
     };
 
@@ -325,7 +306,7 @@ const getSuggestedUsers = asyncHandler(async (req, res) => {
     // Buscar usuarios de la misma carrera y campus
     const suggestedUsers = await User.find({
       _id: { $ne: currentUser.id },
-      isActive: true,
+      activo: true,
       verificado: true,
       $or: [
         { carrera: currentUser.carrera, campus: currentUser.campus },
@@ -333,24 +314,11 @@ const getSuggestedUsers = asyncHandler(async (req, res) => {
         { campus: currentUser.campus }
       ]
     })
-    .select('name foto_perfil carrera campus año_ingreso biografia privacy_settings')
     .limit(limitNum)
     .lean();
 
     // Aplicar configuraciones de privacidad y sanitizar
-    const sanitizedUsers = suggestedUsers.map(user => {
-      const sanitized = { ...user };
-      
-      if (!user.privacy_settings?.show_career) {
-        delete sanitized.carrera;
-      }
-      if (!user.privacy_settings?.show_campus) {
-        delete sanitized.campus;
-      }
-      
-      delete sanitized.privacy_settings;
-      return sanitized;
-    });
+    const sanitizedUsers = suggestedUsers.map(publicProfile);
 
     res.json(createResponse(true, 'Usuarios sugeridos obtenidos', {
       users: sanitizedUsers,

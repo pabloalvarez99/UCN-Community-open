@@ -232,7 +232,7 @@ notificationSchema.statics.crearNotificacion = async function(data) {
   const User = mongoose.model('User');
   const usuario = await User.findById(destinatario);
   
-  if (!usuario || !usuario.isActive) {
+  if (!usuario || !usuario.activo) {
     return null;
   }
   

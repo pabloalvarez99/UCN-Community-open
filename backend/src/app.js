@@ -8,6 +8,7 @@ const dotenv = require('dotenv');
 const http = require('http');
 const socketIo = require('socket.io');
 const { connectDB } = require('./config/database');
+const configurarSocket = require('./socket');
 
 dotenv.config();
 
@@ -63,14 +64,12 @@ const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
 const postsRoutes = require('./routes/posts');
 const chatsRoutes = require('./routes/chats');
-const chatAPIRoutes = require('./routes/chat');
 
 // Use routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/posts', postsRoutes);
 app.use('/api/chats', chatsRoutes);
-app.use('/api/chat', chatAPIRoutes);
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -95,80 +94,18 @@ app.get('/', (req, res) => {
       'POST /api/auth/login - Login user',
       'GET /api/auth/profile - Get user profile',
       'GET /api/users - List users',
-      'GET /api/users/search/:query - Search users for chat',
+      'GET /api/users?search= - Search users for chat',
       'GET /api/posts - View posts',
       'GET /api/chats - View chats',
-      'GET /api/chat - Get my chats',
-      'POST /api/chat - Create new chat',
-      'GET /api/chat/:chatId/messages - Get messages',
-      'POST /api/chat/:chatId/messages - Send message',
+      'POST /api/chats - Create new chat',
+      'GET /api/chats/:id/messages - Get messages',
+      'POST /api/chats/:id/messages - Send message',
       'GET /health - Health check'
     ]
   });
 });
 
-// Socket.IO connection handling for real-time chat
-io.on('connection', (socket) => {
-  console.log(`✅ Client connected: ${socket.id}`);
-  
-  // Join room for chat
-  socket.on('join_room', (room) => {
-    socket.join(room);
-    console.log(`🏠 User ${socket.id} joined room: ${room}`);
-    socket.to(room).emit('user_joined', {
-      message: `User joined the chat`,
-      timestamp: new Date()
-    });
-  });
-
-  // Leave room for chat  
-  socket.on('leave_room', (room) => {
-    socket.leave(room);
-    console.log(`🚪 User ${socket.id} left room: ${room}`);
-    socket.to(room).emit('user_left', {
-      message: `User left the chat`,
-      timestamp: new Date()
-    });
-  });
-
-  // Send message for chat
-  socket.on('send_message', (data) => {
-    console.log(`💬 Message in room ${data.room}:`, data.message);
-    // Forward message to all users in the room
-    io.to(data.room).emit('receive_message', {
-      id: Date.now().toString(),
-      message: data.message,
-      sender: data.sender || 'User',
-      room: data.room,
-      timestamp: new Date()
-    });
-  });
-
-  // Typing indicators
-  socket.on('typing_start', (data) => {
-    socket.to(data.room).emit('user_typing', {
-      userId: socket.id,
-      room: data.room,
-      isTyping: true
-    });
-  });
-
-  socket.on('typing_stop', (data) => {
-    socket.to(data.room).emit('user_typing', {
-      userId: socket.id, 
-      room: data.room,
-      isTyping: false
-    });
-  });
-  
-  socket.on('disconnect', (reason) => {
-    console.log(`🔌 Client disconnected: ${socket.id} - ${reason}`);
-  });
-  
-  socket.on('error', (error) => {
-    console.error(`⚠️ Socket error: ${socket.id}`, error);
-  });
-});
+configurarSocket(io);
 
 // Global error handler
 app.use((err, req, res, next) => {
@@ -181,7 +118,7 @@ app.use((err, req, res, next) => {
 });
 
 // 404 handler
-app.use('*', (req, res) => {
+app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: 'Route not found'
@@ -191,6 +128,11 @@ app.use('*', (req, res) => {
 // Main function to start server
 const startServer = async () => {
   try {
+    const missing = ['JWT_SECRET', 'JWT_REFRESH_SECRET'].filter((name) => !process.env[name]);
+    if (missing.length > 0) {
+      throw new Error(`Missing in backend/.env: ${missing.join(', ')}`);
+    }
+
     // STEP 1: Connect to MongoDB BEFORE starting server
     console.log('📊 Starting MongoDB connection...');
     await connectDB();

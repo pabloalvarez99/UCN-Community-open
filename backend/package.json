@@ -7,7 +7,7 @@
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "build": "echo 'Backend build complete'",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test --test-force-exit",
     "lint": "echo 'Backend lint complete'",
     "security:audit": "npm audit --audit-level moderate"
   },
@@ -39,6 +39,7 @@
     "socket.io": "^4.8.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "socket.io-client": "^4.8.1"
   }
 }
